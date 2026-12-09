@@ -1,0 +1,239 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Susu Box</title><meta name="theme-color" content="#0b5a46"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* Layout: phone-first banking app. Green hero balance card, tiles, bars, ledger, bottom tabs */
+:root{--bg:#f2f6f4;--card:#fff;--fg:#10201b;--mute:#5a6d66;--line:#e0e8e4;--acc:#0f7a5c;--soft:#dff1ea;--hero1:#0b5a46;--hero2:#16896a;--warn:#9a5200;--warnbg:#fff1dc;--bad:#b3321f;--good:#0f7a5c;--f:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--h:"Space Grotesk",var(--f)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1512;--card:#15211d;--fg:#e6f0ec;--mute:#9bb0a8;--line:#27382f;--acc:#4cc9a0;--soft:#1c3a30;--hero1:#0e4535;--hero2:#16775c;--warn:#f1b062;--warnbg:#3a2a12;--bad:#f0907e;--good:#4cc9a0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1512;--card:#15211d;--fg:#e6f0ec;--mute:#9bb0a8;--line:#27382f;--acc:#4cc9a0;--soft:#1c3a30;--hero1:#0e4535;--hero2:#16775c;--warn:#f1b062;--warnbg:#3a2a12;--bad:#f0907e;--good:#4cc9a0;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 var(--f);padding-block:20px 96px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.app{max-width:480px;margin:auto;display:flex;flex-direction:column;gap:14px}
+section{display:flex;flex-direction:column;gap:14px;min-width:0}
+h1,h2,.amt,.big{font-family:var(--h);margin:0}
+h1{font-size:22px;line-height:1.2}h2{font-size:16px}
+p{margin:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hi{color:var(--mute);font-size:13px}
+.pill{font-size:12px;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--acc);font-weight:600;white-space:nowrap}
+#status{font-size:13px;color:var(--warn);font-weight:600}#status:empty{display:none}
+.hero{background:linear-gradient(145deg,var(--hero1),var(--hero2));color:#fff;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.hero-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.lbl{font-size:13px;opacity:.85}
+.amt{font-size:clamp(24px,7.4vw,32px);font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;white-space:nowrap}
+.ring{position:relative;width:76px;height:76px;flex:none}
+.ring svg{width:100%;height:100%;display:block}
+.trk{fill:none;stroke:rgba(255,255,255,.25);stroke-width:7}
+.prg{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-dasharray:213.6;stroke-dashoffset:213.6;transition:stroke-dashoffset .6s}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:700 16px var(--h)}
+.hero-line{font-size:13px;opacity:.9}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.split div{background:rgba(255,255,255,.14);border-radius:12px;padding:10px 12px;min-width:0}
+.split span{display:block;font-size:12px;opacity:.85}
+.split b{font:600 15px var(--h);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.alert{background:var(--warnbg);color:var(--warn);border-radius:12px;padding:12px 14px;font-weight:600;font-size:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile,.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0}
+.tile span{display:block;font-size:12px;color:var(--mute)}
+.tile b{display:block;font:700 20px var(--h);font-variant-numeric:tabular-nums;margin-block:2px;overflow-wrap:anywhere}
+.tile small{color:var(--mute);font-size:12px}
+.row-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.link{background:none;border:0;color:var(--acc);font:600 13px var(--f);cursor:pointer;padding:4px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:130px;margin-top:10px}
+.bar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:11px;color:var(--mute)}
+.bar i{display:block;width:100%;max-width:34px;background:var(--acc);border-radius:6px 6px 2px 2px;min-height:3px;opacity:.9}
+.bar.zero i{background:var(--line)}
+.bar em{font-style:normal;font-variant-numeric:tabular-nums}
+ul{list-style:none;margin:0;padding:0}
+.tx li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.tx li:first-child{border-top:0}
+.ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--soft);color:var(--acc)}
+.ic.out{background:var(--warnbg);color:var(--bad)}
+.ic svg,.tabs svg{width:20px;height:20px}
+.mid{flex:1;min-width:0}.mid b{display:block;font-weight:600;overflow-wrap:anywhere}.mid small{color:var(--mute);font-size:12px}
+.val{font:600 15px var(--h);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.val.in{color:var(--good)}.val.out{color:var(--bad)}
+.del{background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;font:12px var(--f);padding:4px 8px;cursor:pointer;margin-left:4px}
+.empty{color:var(--mute);text-align:center;padding:18px 0}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:99px;padding:7px 14px;font:600 13px var(--f);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--card)}
+.month{display:flex;justify-content:space-between;color:var(--mute);font-size:13px;font-weight:600;margin:6px 2px}
+form{display:flex;flex-direction:column;gap:12px}
+label{display:flex;flex-direction:column;gap:5px;color:var(--mute);font-size:13px}
+input{font:16px var(--f);color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;min-width:0}
+.cta{font:600 16px var(--f);background:var(--acc);color:var(--card);border:0;border-radius:14px;padding:14px;cursor:pointer;width:100%}
+.ghost{font:600 14px var(--f);background:var(--soft);color:var(--acc);border:0;border-radius:12px;padding:12px;cursor:pointer;width:100%}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mute{color:var(--mute);font-size:13px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px max(16px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));z-index:5}
+.tabs div{display:flex;width:100%;max-width:480px;justify-content:space-between;align-items:center}
+.tab{flex:1;background:none;border:0;color:var(--mute);font:600 11px var(--f);display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;cursor:pointer}
+.tab[aria-current=page]{color:var(--acc)}
+.tab.add span{width:46px;height:46px;border-radius:50%;background:var(--acc);color:var(--card);display:grid;place-items:center;margin-top:-22px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+.tab.add{color:var(--fg)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.panel{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow:auto}
+.amtin{font:700 34px var(--h);text-align:center;padding:14px}
+@media (prefers-reduced-motion:reduce){.prg{transition:none}}
+</style>
+</head><body><div class="app">
+ <header><div><p class="hi" id="hi"></p><h1 id="gname">My Savings Box</h1></div><span class="pill" id="sync">Loading</span></header>
+ <p id="status" role="status"></p>
+ <section id="v-home">
+  <div class="hero">
+   <div class="hero-top"><div><p class="lbl">Total saved</p><div class="amt" id="total">GH₵0.00</div></div>
+    <div class="ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="trk" cx="40" cy="40" r="34"/><circle class="prg" id="ring" cx="40" cy="40" r="34" transform="rotate(-90 40 40)"/></svg><b id="pct">0%</b></div></div>
+   <p class="hero-line" id="goalLine"></p>
+   <div class="split"><div><span>In the box</span><b id="box"></b></div><div><span>Safer place</span><b id="safe"></b></div></div>
+  </div>
+  <div class="alert" id="alert" hidden></div>
+  <div class="grid2">
+   <div class="tile"><span>Days to opening</span><b id="days"></b><small id="openDate"></small></div>
+   <div class="tile"><span>Save per month</span><b id="perMonth"></b><small id="perNote"></small></div>
+  </div>
+  <div class="card"><h2>Deposits by month</h2><div class="bars" id="bars"></div></div>
+  <div class="card"><div class="row-h"><h2>Recent</h2><button class="link" id="seeAll" type="button">See all</button></div><ul class="tx" id="recent"></ul></div>
+ </section>
+ <section id="v-history" hidden>
+  <h2>History</h2>
+  <div class="chips" id="filters"></div>
+  <div id="groups"></div>
+ </section>
+ <section id="v-plan" hidden>
+  <h2>Goal and rules</h2>
+  <div class="card"><form id="set">
+   <label>Goal name<input id="name" maxlength="30" required></label>
+   <label>Savings goal (GH₵)<input id="goal" type="number" min="1" step="0.01" inputmode="decimal" required></label>
+   <label>Opening date<input id="open" type="date" required></label>
+   <label>Most to keep in the box (GH₵)<input id="limit" type="number" min="1" step="0.01" inputmode="decimal" required></label>
+   <button class="cta">Save changes</button>
+  </form></div>
+  <div class="card" id="backup" hidden><h2>Backup</h2>
+   <p class="mute" style="margin:6px 0 12px">Records live only in this browser. Clearing browser data erases them, so save a backup now and then.</p>
+   <form><button type="button" class="ghost" id="exp">Save backup file</button><label>Restore from a backup<input id="imp" type="file" accept=".json,application/json"></label></form></div>
+  <p class="mute">Rule: money enters, and it doesn't leave before the date.</p>
+ </section>
+</div>
+<nav class="tabs" aria-label="Main"><div>
+ <button class="tab" data-v="home" type="button"><span data-i="home"></span>Home</button>
+ <button class="tab" data-v="history" type="button"><span data-i="list"></span>History</button>
+ <button class="tab add" id="openAdd" type="button" aria-label="Add record"><span data-i="plus"></span>Add</button>
+ <button class="tab" data-v="plan" type="button"><span data-i="target"></span>Goal</button>
+</div></nav>
+<div class="sheet" id="sheet" hidden><div class="panel" role="dialog" aria-modal="true" aria-label="Add record">
+ <div class="row-h"><h2>Add record</h2><button class="link" id="close" type="button">Close</button></div>
+ <form id="add">
+  <div class="chips" id="types"></div>
+  <input class="amtin" id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required aria-label="Amount in cedis">
+  <div class="chips" id="quick"></div>
+  <label>Date<input id="date" type="date" required></label>
+  <label>Note (optional)<input id="note" maxlength="60"></label>
+  <button class="cta">Save record</button>
+ </form>
+</div></div>
+<script>
+window.SUSU_OFFLINE=true;
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
+const P={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',plus:'<path d="M12 5v14M5 12h14"/>',in:'<path d="M12 5v14m0 0l-6-6m6 6l6-6"/>',out:'<path d="M12 19V5m0 0l-6 6m6-6l6 6"/>',moved:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'};
+const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+document.querySelectorAll('[data-i]').forEach(n=>n.innerHTML=icon(n.dataset.i));
+const NAMES={in:'Put into box',moved:'Moved to safer place',out:'Spent'};
+const money=c=>(c<0?'-':'')+'GH₵'+(Math.abs(c)/100).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});
+const short=c=>{const v=c/100;return v>=1000?(v/1000).toFixed(v>=10000?0:1)+'k':String(Math.round(v))};
+const today=()=>new Date().toISOString().slice(0,10);
+let cfg={name:'My Savings Box',goal:27000,open:'2027-12-09',limit:2250},rows=[],store=null,view='home',filter='all',type='in',local=false;
+const cents=e=>Math.round(e.amount*100);
+function totals(){let box=0,safe=0;for(const e of rows){const c=cents(e);if(e.type==='in')box+=c;else{box-=c;if(e.type==='moved')safe+=c}}return{box,safe,total:box+safe}}
+function row(e,withDel){
+ const li=el('li'),ic=el('span','ic'+(e.type==='out'?' out':''));ic.innerHTML=icon(e.type);
+ const mid=el('div','mid');mid.append(el('b',null,e.note||NAMES[e.type]),el('small',null,e.date+' · '+NAMES[e.type]));
+ const sign=e.type==='in'?'+':e.type==='out'?'-':'';
+ const v=el('span','val '+(e.type==='in'?'in':e.type==='out'?'out':''),sign+money(cents(e)));
+ li.append(ic,mid,v);
+ if(withDel){const b=el('button','del','Delete');b.type='button';b.onclick=()=>{if(b.textContent==='Delete'){b.textContent='Confirm';return}save(()=>store.remove(e.id))};li.append(b)}
+ return li}
+const sorted=()=>[...rows].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+function render(){
+ const t=totals(),g=Math.round(cfg.goal*100),pc=Math.max(0,Math.min(100,t.total/g*100));
+ $('gname').textContent=cfg.name;
+ const h=new Date().getHours();$('hi').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
+ $('total').textContent=money(t.total);$('pct').textContent=Math.floor(pc)+'%';
+ $('ring').style.strokeDashoffset=213.6*(1-pc/100);
+ $('goalLine').textContent=t.total>=g?'Goal of '+money(g)+' reached':money(Math.max(0,g-t.total))+' to go of '+money(g);
+ $('box').textContent=money(t.box);$('safe').textContent=money(t.safe);
+ const over=t.box-Math.round(cfg.limit*100);
+ $('alert').hidden=over<=0;if(over>0)$('alert').textContent='Your box is over its limit. Move '+money(over)+' to a safer place.';
+ const d=Math.round((Date.parse(cfg.open)-Date.parse(today()))/864e5);
+ $('days').textContent=d>0?d+' days':'Today';$('openDate').textContent=cfg.open;
+ const rem=Math.max(0,g-t.total),mo=Math.max(1,Math.ceil(d/30.4));
+ $('perMonth').textContent=rem?money(Math.ceil(rem/mo)):'Done';$('perNote').textContent=rem?'for '+mo+(mo===1?' month':' months')+' left':'Goal reached';
+ // bars: last 6 months of deposits
+ const now=new Date(),ms=[];for(let i=5;i>=0;i--){const x=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push({k:x.toISOString().slice(0,7).replace(/^(\d+)-(\d+)$/,'$1-$2'),l:x.toLocaleDateString('en-GB',{month:'short'}),v:0})}
+ const key=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');
+ ms.forEach((m,i)=>{const x=new Date(now.getFullYear(),now.getMonth()-(5-i),1);m.k=key(x)});
+ for(const e of rows)if(e.type==='in'){const m=ms.find(m=>m.k===e.date.slice(0,7));if(m)m.v+=cents(e)}
+ const mx=Math.max(1,...ms.map(m=>m.v));
+ $('bars').replaceChildren(...ms.map(m=>{const b=el('div','bar'+(m.v?'':' zero')),i=el('i');i.style.height=(m.v/mx*80)+'%';b.append(el('em',null,m.v?short(m.v):''),i,el('span',null,m.l));return b}));
+ const rec=sorted().slice(0,4);
+ $('recent').replaceChildren(...(rec.length?rec.map(e=>row(e,false)):[Object.assign(el('li','empty'),{textContent:'No records yet. Tap Add to enter your first deposit.'})]));
+ // history
+ $('filters').replaceChildren(...[['all','All'],['in','Deposits'],['moved','Moved'],['out','Spent']].map(([k,l])=>{const b=el('button','chip',l);b.type='button';b.setAttribute('aria-pressed',filter===k);b.onclick=()=>{filter=k;render()};return b}));
+ const list=sorted().filter(e=>filter==='all'||e.type===filter),g2=$('groups');g2.replaceChildren();
+ if(!list.length)g2.append(el('p','empty','Nothing here yet.'));
+ let cur='',ul=null;
+ for(const e of list){const m=e.date.slice(0,7);if(m!==cur){cur=m;const net=list.filter(x=>x.date.slice(0,7)===m).reduce((s,x)=>s+(x.type==='in'?cents(x):x.type==='out'?-cents(x):0),0);
+  const hd=el('div','month');hd.append(el('span',null,new Date(m+'-01T00:00').toLocaleDateString('en-GB',{month:'long',year:'numeric'})),el('span',null,money(net)));
+  ul=el('ul','tx card');g2.append(hd,ul)}
+  ul.append(row(e,true))}
+ $('backup').hidden=!local;
+}
+function setView(v){view=v;for(const k of ['home','history','plan'])$('v-'+k).hidden=k!==v;document.querySelectorAll('.tab[data-v]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v===v)||(b.dataset.v===v?b.setAttribute('aria-current','page'):0));document.querySelectorAll('.tab[data-v]').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});scrollTo(0,0)}
+document.querySelectorAll('.tab[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+$('seeAll').onclick=()=>setView('history');
+function fillForm(){$('name').value=cfg.name;$('goal').value=cfg.goal;$('open').value=cfg.open;$('limit').value=cfg.limit}
+async function save(fn){if(!store){$('status').textContent='Still loading. Try again in a moment.';return false}try{await fn();$('status').textContent='';return true}catch(x){$('status').textContent='Not saved. '+(local?'Your browser may be blocking storage.':'Check your connection and try again.');return false}}
+// add sheet
+function drawTypes(){$('types').replaceChildren(...Object.keys(NAMES).map(k=>{const b=el('button','chip',NAMES[k]);b.type='button';b.setAttribute('aria-pressed',type===k);b.onclick=()=>{type=k;drawTypes()};return b}))}
+$('quick').replaceChildren(...[50,100,500,2250].map(n=>{const b=el('button','chip',n.toLocaleString('en-GH'));b.type='button';b.onclick=()=>{$('amount').value=n};return b}));
+$('openAdd').onclick=()=>{drawTypes();$('date').value=today();$('sheet').hidden=false;$('amount').focus()};
+const closeSheet=()=>{$('sheet').hidden=true};
+$('close').onclick=closeSheet;$('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet()};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('add').onsubmit=async ev=>{ev.preventDefault();
+ const e={type,amount:Math.round($('amount').value*100)/100,date:$('date').value,note:$('note').value.trim()};
+ if(!(e.amount>0))return;
+ if(type!=='in'&&Math.round(e.amount*100)>totals().box){$('status').textContent='That is more than the box holds.';closeSheet();return}
+ if(await save(()=>store.add(e))){$('amount').value='';$('note').value='';closeSheet()}};
+$('set').onsubmit=async ev=>{ev.preventDefault();const c={name:$('name').value.trim()||'My Savings Box',goal:+$('goal').value,open:$('open').value,limit:+$('limit').value};if(await save(()=>store.config(c))){cfg=c;render();setView('home')}};
+// storage: browser only (works offline) or synced db
+function startLocal(){
+ local=true;let s={rows:[],cfg};
+ try{s=JSON.parse(localStorage.getItem('susu'))||s;localStorage.setItem('probe','1');localStorage.removeItem('probe')}catch(e){setTimeout(()=>{$('status').textContent='Saving is blocked here, so records will be lost. Open this file from the address bar in Chrome.'},0)}
+ rows=s.rows;cfg=Object.assign(cfg,s.cfg);
+ const keep=(r,c)=>{try{localStorage.setItem('susu',JSON.stringify({rows:r,cfg:c}))}catch(e){$('status').textContent='This browser is not letting the page save.';throw e}rows=r;cfg=c;render()};
+ store={add:e=>keep([...rows,{...e,id:String(Date.now())}],cfg),remove:id=>keep(rows.filter(r=>r.id!==id),cfg),config:c=>keep(rows,c)};
+ $('sync').textContent='On this phone';fillForm();render();
+ $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([localStorage.getItem('susu')||'{}'],{type:'application/json'}));a.download='susu-box-backup.json';a.click()};
+ $('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d.rows)||!d.cfg)throw 0;localStorage.setItem('susu',JSON.stringify(d));startLocal();$('status').textContent='Backup restored.'}catch(x){$('status').textContent='That file is not a valid backup.'}};
+}
+async function start(){
+ $('date').value=today();fillForm();render();setView('home');
+ if(!window.claude||window.SUSU_OFFLINE)return startLocal();
+ const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+ const uid=db&&user?await user.id():null;
+ if(!uid)return startLocal();
+ const col=db.collection('data/users/'+uid);
+ store={add:e=>col.doc('e'+Date.now()).set(e),remove:id=>col.doc(id).delete(),config:c=>col.doc('settings').set(c)};
+ let first=true;
+ col.onSnapshot(s=>{
+  const all=s.docs.map(d=>({id:d.id,...d.data()}));
+  rows=all.filter(d=>d.id!=='settings');
+  const c=all.find(d=>d.id==='settings');if(c)cfg=Object.assign(cfg,c);
+  render();if(first){first=false;fillForm();$('sync').textContent='Synced'}
+ },()=>{$('status').textContent='Could not load your records. Reopen the page to try again.'});
+}
+start();
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body></html>
