@@ -74,6 +74,13 @@ input{font:16px var(--f);color:var(--fg);background:var(--bg);border:1px solid v
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .panel{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px;max-height:92%;overflow:auto}
 .amtin{font:700 34px var(--h);text-align:center;padding:14px}
+.momo{display:flex;flex-direction:column;gap:10px}
+.momo.due{border-color:var(--warn)}
+.momo progress{width:100%;height:10px;accent-color:var(--acc)}
+.pill.warn{background:var(--warnbg);color:var(--warn)}
+.steps summary{cursor:pointer;font-weight:600;color:var(--acc);padding:4px 0}
+.steps ol{padding-left:20px;margin:10px 0}
+.steps li{margin-bottom:6px;color:var(--mute);font-size:14px}
 @media (prefers-reduced-motion:reduce){.prg{transition:none}}
 </style>
 </head><body><div class="app">
@@ -91,6 +98,17 @@ input{font:16px var(--f);color:var(--fg);background:var(--bg);border:1px solid v
    <div class="tile"><span>Days to opening</span><b id="days"></b><small id="openDate"></small></div>
    <div class="tile"><span>Save per month</span><b id="perMonth"></b><small id="perNote"></small></div>
   </div>
+  <div class="card momo" id="momoCard">
+   <div class="row-h"><h2>Payday MoMo transfer</h2><span class="pill" id="momoPill"></span></div>
+   <p class="mute" id="momoLine"></p>
+   <progress id="momoBar" max="100" value="0" aria-label="Sent from MoMo this month"></progress>
+   <p class="mute" id="momoSent"></p>
+   <button class="cta" id="logMomo" type="button">Log a MoMo transfer</button>
+   <details class="steps"><summary>How to send from MoMo</summary>
+    <ol><li>Open MoMo on your MTN line, by dialling *170# or in the MoMo app.</li><li>Send the planned amount to your savings wallet. Check the name and number on the screen before you confirm.</li><li>Keep the confirmation message and note its reference number.</li><li>Come back here and tap Log a MoMo transfer.</li></ol>
+    <p class="mute">Never type your MoMo PIN into this app or any website. This app only keeps your records and cannot send money.</p></details>
+   <p class="mute" id="momoFees" hidden></p>
+  </div>
   <div class="card"><h2>Deposits by month</h2><div class="bars" id="bars"></div></div>
   <div class="card"><div class="row-h"><h2>Recent</h2><button class="link" id="seeAll" type="button">See all</button></div><ul class="tx" id="recent"></ul></div>
  </section>
@@ -106,6 +124,10 @@ input{font:16px var(--f);color:var(--fg);background:var(--bg);border:1px solid v
    <label>Savings goal (GH₵)<input id="goal" type="number" min="1" step="0.01" inputmode="decimal" required></label>
    <label>Opening date<input id="open" type="date" required></label>
    <label>Most to keep in the box (GH₵)<input id="limit" type="number" min="1" step="0.01" inputmode="decimal" required></label>
+   <label>Payday (day of the month, 1 to 31)<input id="payday" type="number" min="1" max="31" step="1" inputmode="numeric" required></label>
+   <label>Amount to send from MoMo each month (GH₵)<input id="planned" type="number" min="0" step="0.01" inputmode="decimal" required></label>
+   <label>Savings wallet name (optional)<input id="wallet" maxlength="30" placeholder="For example: My savings wallet"></label>
+   <p class="mute">The app can't send alerts while it is closed. Set an alarm on your phone for payday too.</p>
    <button class="cta">Save changes</button>
   </form></div>
   <div class="card" id="backup" hidden><h2>Backup</h2>
@@ -127,6 +149,11 @@ input{font:16px var(--f);color:var(--fg);background:var(--bg);border:1px solid v
   <input class="amtin" id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required aria-label="Amount in cedis">
   <div class="chips" id="quick"></div>
   <label>Date<input id="date" type="date" required></label>
+  <div id="momoFields" hidden>
+   <label>MoMo reference number (optional)<input id="ref" maxlength="30" autocomplete="off"></label>
+   <label>Fee you paid (GH₵, optional)<input id="fee" type="number" min="0" step="0.01" inputmode="decimal"></label>
+   <p class="mute">Never type your MoMo PIN here.</p>
+  </div>
   <label>Note (optional)<input id="note" maxlength="60"></label>
   <button class="cta">Save record</button>
  </form>
@@ -135,21 +162,22 @@ input{font:16px var(--f);color:var(--fg);background:var(--bg);border:1px solid v
 window.SUSU_OFFLINE=true;
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const n=document.createElement(t);if(c)n.className=c;if(x!=null)n.textContent=x;return n};
-const P={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',plus:'<path d="M12 5v14M5 12h14"/>',in:'<path d="M12 5v14m0 0l-6-6m6 6l6-6"/>',out:'<path d="M12 19V5m0 0l-6 6m6-6l6 6"/>',moved:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'};
+const P={home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',plus:'<path d="M12 5v14M5 12h14"/>',in:'<path d="M12 5v14m0 0l-6-6m6 6l6-6"/>',out:'<path d="M12 19V5m0 0l-6 6m6-6l6 6"/>',moved:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',momo:'<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2M12 7v6m0 0l-2-2m2 2l2-2"/>'};
 const icon=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
 document.querySelectorAll('[data-i]').forEach(n=>n.innerHTML=icon(n.dataset.i));
-const NAMES={in:'Put into box',moved:'Moved to safer place',out:'Spent'};
+const NAMES={in:'Put into box',momo:'From MoMo',moved:'Moved to safer place',out:'Spent'};
 const money=c=>(c<0?'-':'')+'GH₵'+(Math.abs(c)/100).toLocaleString('en-GH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const short=c=>{const v=c/100;return v>=1000?(v/1000).toFixed(v>=10000?0:1)+'k':String(Math.round(v))};
 const today=()=>new Date().toISOString().slice(0,10);
-let cfg={name:'My Savings Box',goal:27000,open:'2027-12-09',limit:2250},rows=[],store=null,view='home',filter='all',type='in',local=false;
+let cfg={name:'My Savings Box',goal:27000,open:'2027-12-09',limit:2250,payday:25,planned:2250,wallet:''},rows=[],store=null,view='home',filter='all',type='in',local=false;
 const cents=e=>Math.round(e.amount*100);
-function totals(){let box=0,safe=0;for(const e of rows){const c=cents(e);if(e.type==='in')box+=c;else{box-=c;if(e.type==='moved')safe+=c}}return{box,safe,total:box+safe}}
+function momoSent(){const ym=today().slice(0,7);return rows.filter(e=>e.type==='momo'&&e.date.startsWith(ym)).reduce((s,e)=>s+cents(e),0)}
+function totals(){let box=0,safe=0;for(const e of rows){const c=cents(e);if(e.type==='in')box+=c;else if(e.type==='momo')safe+=c;else{box-=c;if(e.type==='moved')safe+=c}}return{box,safe,total:box+safe}}
 function row(e,withDel){
  const li=el('li'),ic=el('span','ic'+(e.type==='out'?' out':''));ic.innerHTML=icon(e.type);
- const mid=el('div','mid');mid.append(el('b',null,e.note||NAMES[e.type]),el('small',null,e.date+' · '+NAMES[e.type]));
- const sign=e.type==='in'?'+':e.type==='out'?'-':'';
- const v=el('span','val '+(e.type==='in'?'in':e.type==='out'?'out':''),sign+money(cents(e)));
+ const mid=el('div','mid');mid.append(el('b',null,e.note||NAMES[e.type]),el('small',null,e.date+' · '+NAMES[e.type]+(e.ref?' · Ref '+e.ref:'')+(e.fee?' · Fee '+money(Math.round(e.fee*100)):'')));
+ const sign=e.type==='in'||e.type==='momo'?'+':e.type==='out'?'-':'';
+ const v=el('span','val '+(e.type==='in'||e.type==='momo'?'in':e.type==='out'?'out':''),sign+money(cents(e)));
  li.append(ic,mid,v);
  if(withDel){const b=el('button','del','Delete');b.type='button';b.onclick=()=>{if(b.textContent==='Delete'){b.textContent='Confirm';return}save(()=>store.remove(e.id))};li.append(b)}
  return li}
@@ -168,17 +196,34 @@ function render(){
  $('days').textContent=d>0?d+' days':'Today';$('openDate').textContent=cfg.open;
  const rem=Math.max(0,g-t.total),mo=Math.max(1,Math.ceil(d/30.4));
  $('perMonth').textContent=rem?money(Math.ceil(rem/mo)):'Done';$('perNote').textContent=rem?'for '+mo+(mo===1?' month':' months')+' left':'Goal reached';
+
+ // MoMo payday card
+ const planned=Math.round((cfg.planned||0)*100),sent=momoSent(),[Y,M,D]=today().split('-').map(Number);
+ const dim=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+ let pm=M,py=Y,pd=Math.min(cfg.payday||25,dim(Y,M));const passed=pd<D;
+ if(passed){pm++;if(pm>12){pm=1;py++}pd=Math.min(cfg.payday||25,dim(py,pm))}
+ const diff=Math.round((Date.UTC(py,pm-1,pd)-Date.UTC(Y,M-1,D))/864e5);
+ const pdate=new Date(Date.UTC(py,pm-1,pd)).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+ const done=planned>0&&sent>=planned,due=!done&&planned>0&&(passed||diff<=3);
+ $('momoCard').classList.toggle('due',due);
+ const pill=$('momoPill');pill.className='pill'+(due?' warn':'');pill.textContent=done?'Done':due?'Due':'Upcoming';
+ const to=cfg.wallet?' to '+cfg.wallet:'';
+ $('momoLine').textContent=done?'You sent your planned amount this month. Next payday: '+pdate+'.':due?(passed?'Payday has passed. ':'Payday is '+(diff===0?'today':'in '+diff+(diff===1?' day':' days'))+'. ')+'Send '+money(planned-sent)+to+' from MoMo.':'Next payday: '+pdate+' (in '+diff+' days). Plan to send '+money(planned)+to+'.';
+ $('momoBar').value=planned?Math.min(100,sent/planned*100):0;
+ $('momoSent').textContent='Sent from MoMo this month: '+money(sent)+' of '+money(planned);
+ const fees=rows.reduce((s,e)=>s+(e.type==='momo'&&e.fee?Math.round(e.fee*100):0),0);
+ $('momoFees').hidden=!fees;if(fees)$('momoFees').textContent='Fees paid on MoMo transfers so far: '+money(fees);
  // bars: last 6 months of deposits
  const now=new Date(),ms=[];for(let i=5;i>=0;i--){const x=new Date(now.getFullYear(),now.getMonth()-i,1);ms.push({k:x.toISOString().slice(0,7).replace(/^(\d+)-(\d+)$/,'$1-$2'),l:x.toLocaleDateString('en-GB',{month:'short'}),v:0})}
  const key=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0');
  ms.forEach((m,i)=>{const x=new Date(now.getFullYear(),now.getMonth()-(5-i),1);m.k=key(x)});
- for(const e of rows)if(e.type==='in'){const m=ms.find(m=>m.k===e.date.slice(0,7));if(m)m.v+=cents(e)}
+ for(const e of rows)if(e.type==='in'||e.type==='momo'){const m=ms.find(m=>m.k===e.date.slice(0,7));if(m)m.v+=cents(e)}
  const mx=Math.max(1,...ms.map(m=>m.v));
  $('bars').replaceChildren(...ms.map(m=>{const b=el('div','bar'+(m.v?'':' zero')),i=el('i');i.style.height=(m.v/mx*80)+'%';b.append(el('em',null,m.v?short(m.v):''),i,el('span',null,m.l));return b}));
  const rec=sorted().slice(0,4);
  $('recent').replaceChildren(...(rec.length?rec.map(e=>row(e,false)):[Object.assign(el('li','empty'),{textContent:'No records yet. Tap Add to enter your first deposit.'})]));
  // history
- $('filters').replaceChildren(...[['all','All'],['in','Deposits'],['moved','Moved'],['out','Spent']].map(([k,l])=>{const b=el('button','chip',l);b.type='button';b.setAttribute('aria-pressed',filter===k);b.onclick=()=>{filter=k;render()};return b}));
+ $('filters').replaceChildren(...[['all','All'],['in','Deposits'],['momo','MoMo'],['moved','Moved'],['out','Spent']].map(([k,l])=>{const b=el('button','chip',l);b.type='button';b.setAttribute('aria-pressed',filter===k);b.onclick=()=>{filter=k;render()};return b}));
  const list=sorted().filter(e=>filter==='all'||e.type===filter),g2=$('groups');g2.replaceChildren();
  if(!list.length)g2.append(el('p','empty','Nothing here yet.'));
  let cur='',ul=null;
@@ -191,21 +236,23 @@ function render(){
 function setView(v){view=v;for(const k of ['home','history','plan'])$('v-'+k).hidden=k!==v;document.querySelectorAll('.tab[data-v]').forEach(b=>b.toggleAttribute('aria-current',b.dataset.v===v)||(b.dataset.v===v?b.setAttribute('aria-current','page'):0));document.querySelectorAll('.tab[data-v]').forEach(b=>{if(b.dataset.v===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});scrollTo(0,0)}
 document.querySelectorAll('.tab[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
 $('seeAll').onclick=()=>setView('history');
-function fillForm(){$('name').value=cfg.name;$('goal').value=cfg.goal;$('open').value=cfg.open;$('limit').value=cfg.limit}
+function fillForm(){$('name').value=cfg.name;$('goal').value=cfg.goal;$('open').value=cfg.open;$('limit').value=cfg.limit;$('payday').value=cfg.payday;$('planned').value=cfg.planned;$('wallet').value=cfg.wallet||''}
 async function save(fn){if(!store){$('status').textContent='Still loading. Try again in a moment.';return false}try{await fn();$('status').textContent='';return true}catch(x){$('status').textContent='Not saved. '+(local?'Your browser may be blocking storage.':'Check your connection and try again.');return false}}
 // add sheet
-function drawTypes(){$('types').replaceChildren(...Object.keys(NAMES).map(k=>{const b=el('button','chip',NAMES[k]);b.type='button';b.setAttribute('aria-pressed',type===k);b.onclick=()=>{type=k;drawTypes()};return b}))}
+function drawTypes(){$('types').replaceChildren(...Object.keys(NAMES).map(k=>{const b=el('button','chip',NAMES[k]);b.type='button';b.setAttribute('aria-pressed',type===k);b.onclick=()=>{type=k;drawTypes()};return b}));$('momoFields').hidden=type!=='momo'}
 $('quick').replaceChildren(...[50,100,500,2250].map(n=>{const b=el('button','chip',n.toLocaleString('en-GH'));b.type='button';b.onclick=()=>{$('amount').value=n};return b}));
-$('openAdd').onclick=()=>{drawTypes();$('date').value=today();$('sheet').hidden=false;$('amount').focus()};
+$('openAdd').onclick=()=>{type='in';drawTypes();$('date').value=today();$('sheet').hidden=false;$('amount').focus()};
 const closeSheet=()=>{$('sheet').hidden=true};
 $('close').onclick=closeSheet;$('sheet').onclick=e=>{if(e.target===$('sheet'))closeSheet()};
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 $('add').onsubmit=async ev=>{ev.preventDefault();
  const e={type,amount:Math.round($('amount').value*100)/100,date:$('date').value,note:$('note').value.trim()};
  if(!(e.amount>0))return;
- if(type!=='in'&&Math.round(e.amount*100)>totals().box){$('status').textContent='That is more than the box holds.';closeSheet();return}
- if(await save(()=>store.add(e))){$('amount').value='';$('note').value='';closeSheet()}};
-$('set').onsubmit=async ev=>{ev.preventDefault();const c={name:$('name').value.trim()||'My Savings Box',goal:+$('goal').value,open:$('open').value,limit:+$('limit').value};if(await save(()=>store.config(c))){cfg=c;render();setView('home')}};
+ if(type==='momo'){const r=$('ref').value.trim(),f=Math.round($('fee').value*100)/100;if(r)e.ref=r;if(f>0)e.fee=f}
+ if((type==='moved'||type==='out')&&Math.round(e.amount*100)>totals().box){$('status').textContent='That is more than the box holds.';closeSheet();return}
+ if(await save(()=>store.add(e))){$('amount').value='';$('note').value='';$('ref').value='';$('fee').value='';closeSheet()}};
+$('logMomo').onclick=()=>{type='momo';drawTypes();const pl=Math.round((cfg.planned||0)*100),sent=momoSent();$('amount').value=pl>sent?((pl-sent)/100):(pl?pl/100:'');$('date').value=today();$('sheet').hidden=false;$('amount').focus()};
+$('set').onsubmit=async ev=>{ev.preventDefault();const c={name:$('name').value.trim()||'My Savings Box',goal:+$('goal').value,open:$('open').value,limit:+$('limit').value,payday:Math.min(31,Math.max(1,Math.round(+$('payday').value))),planned:+$('planned').value,wallet:$('wallet').value.trim()};if(await save(()=>store.config(c))){cfg=c;render();setView('home')}};
 // storage: browser only (works offline) or synced db
 function startLocal(){
  local=true;let s={rows:[],cfg};
